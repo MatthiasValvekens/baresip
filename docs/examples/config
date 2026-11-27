@@ -279,6 +279,8 @@ video_selfview		window # {window,pip}
 #mqtt_broker_host	sollentuna.example.com
 #mqtt_broker_port	1883
 #mqtt_broker_cafile	/path/to/broker-ca.crt	# set this to enforce TLS
+#mqtt_broker_certfile	/path/to/client.crt	# TLS client cert (chain)
+#mqtt_broker_keyfile	/path/to/client.key	# with certfile
 #mqtt_broker_clientid	baresip01	# has to be unique
 #mqtt_broker_user	user
 #mqtt_broker_password	pass

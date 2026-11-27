@@ -13,6 +13,11 @@
 static char broker_host[256] = "127.0.0.1";
 /* Broker CA file for TLS usage, default none */
 static char broker_cafile[256] = "";
+/* Client certificate and key files for TLS client auth, default none.
+ * libmosquitto keeps the paths and loads the files on every connect, so
+ * a renewed certificate is picked up at the next reconnect. */
+static char broker_certfile[256] = "";
+static char broker_keyfile[256] = "";
 /* Authentication user name, default none */
 static char mqttusername[256] = "";
 /* Authentication password, default none */
@@ -136,6 +141,10 @@ static int module_init(void)
 		     broker_host, sizeof(broker_host));
 	conf_get_str(conf_cur(), "mqtt_broker_cafile",
 		     broker_cafile, sizeof(broker_cafile));
+	conf_get_str(conf_cur(), "mqtt_broker_certfile",
+		     broker_certfile, sizeof(broker_certfile));
+	conf_get_str(conf_cur(), "mqtt_broker_keyfile",
+		     broker_keyfile, sizeof(broker_keyfile));
 	conf_get_str(conf_cur(), "mqtt_broker_user",
 		     mqttusername, sizeof(mqttusername));
 	conf_get_str(conf_cur(), "mqtt_broker_password",
@@ -190,9 +199,22 @@ static int module_init(void)
 			return ret == MOSQ_ERR_ERRNO ? errno : EIO;
 	}
 
+	if ((*broker_certfile != '\0') != (*broker_keyfile != '\0')) {
+		warning("mqtt: mqtt_broker_certfile and mqtt_broker_keyfile"
+			" must be set together\n");
+		return EINVAL;
+	}
+	if (*broker_certfile != '\0' && *broker_cafile == '\0') {
+		warning("mqtt: a client certificate needs"
+			" mqtt_broker_cafile (TLS)\n");
+		return EINVAL;
+	}
+
 	if (*broker_cafile != '\0') {
-		ret = mosquitto_tls_set(s_mqtt.mosq, broker_cafile,
-				NULL, NULL, NULL, NULL);
+		ret = mosquitto_tls_set(s_mqtt.mosq, broker_cafile, NULL,
+				*broker_certfile ? broker_certfile : NULL,
+				*broker_keyfile ? broker_keyfile : NULL,
+				NULL);
 		if (ret != MOSQ_ERR_SUCCESS)
 			return ret == MOSQ_ERR_ERRNO ? errno : EIO;
 	}
